@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Resume | Premium ATS Resume Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/TextPlugin.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --qr-orange: #F7931E;
+            --qr-orange-light: #FFB35C;
+            --qr-orange-dark: #C97817;
+            --qr-navy: #253764;
+            --qr-navy-light: #3B4F8C;
+            --qr-bg: #FFFFFF;
+            --qr-surface: #F9F9F9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #FFFFFF; overflow: hidden; color: var(--qr-navy);
+            width: 100vw; height: 100vh;
+        }
+
+        .bg-decoration {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+            background:
+                radial-gradient(ellipse 60% 50% at 15% 15%, rgba(247,147,30,0.05) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 50% at 85% 85%, rgba(37,55,100,0.05) 0%, transparent 70%),
+                #FFFFFF;
+        }
+
+        /* ── Welcome Screen ── */
+        .welcome-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            background:
+                radial-gradient(ellipse 50% 40% at 30% 20%, rgba(247,147,30,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 70% 80%, rgba(37,55,100,0.08) 0%, transparent 60%),
+                linear-gradient(180deg, #FFFFFF 0%, #F9F9F9 100%);
+            z-index: 200;
+        }
+        .welcome-content { text-align: center; }
+        .welcome-logo {
+            width: 100px; height: 100px; margin: 0 auto 28px;
+            border-radius: 50%; overflow: hidden;
+            border: 3px solid var(--qr-orange);
+            box-shadow: 0 10px 40px rgba(247,147,30,0.2);
+            animation: welcomeFloat 2s ease-in-out infinite;
+        }
+        .welcome-logo img { width: 100%; height: 100%; object-fit: cover; }
+        @keyframes welcomeFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        .welcome-title {
+            font-size: 2.5rem; font-weight: 800; color: var(--qr-navy);
+            letter-spacing: -0.035em; margin-bottom: 8px;
+        }
+        .welcome-title .accent { color: var(--qr-orange); }
+        .welcome-subtitle {
+            font-size: 1.15rem; font-weight: 500; color: rgba(37,55,100,0.55); margin-bottom: 36px;
+        }
+        .welcome-loader {
+            width: 240px; height: 4px; background: rgba(37,55,100,0.08);
+            border-radius: 2px; overflow: hidden; margin: 0 auto;
+        }
+        .welcome-loader-bar {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, var(--qr-orange), var(--qr-navy));
+            border-radius: 2px;
+        }
+
+        /* ── Skip Button (floating 3D) ── */
+        .skip-btn {
+            position: fixed; top: 24px; right: 24px; z-index: 999;
+            padding: 10px 20px; background: white;
+            border: 2px solid var(--qr-orange); border-radius: 100px;
+            color: var(--qr-navy); font-size: 0.82rem; font-weight: 600; font-family: inherit;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 0 var(--qr-orange-dark), 0 6px 16px rgba(247,147,30,0.25);
+            opacity: 0; transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .skip-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 var(--qr-orange-dark), 0 8px 20px rgba(247,147,30,0.35);
+        }
+        .skip-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--qr-orange-dark), 0 3px 8px rgba(247,147,30,0.2);
+        }
+        .skip-btn svg { width: 16px; height: 16px; }
+
+        /* ── Viewport ── */
+        .viewport {
+            perspective: 1200px; perspective-origin: 50% 45%;
+            height: 100vh; width: 100vw; position: relative; overflow: hidden; z-index: 1;
+        }
+        #gallery, #showcase-container {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            transform-style: preserve-3d;
+        }
+        #showcase-container { z-index: 10; }
+
+        /* ── Resume Card (circle phase) ── */
+        .resume-card {
+            position: absolute; top: 50%; left: 50%;
+            width: 130px; height: 185px; margin-top: -92px; margin-left: -65px;
+            background: white; border-radius: 10px;
+            box-shadow: 0 8px 30px rgba(37,55,100,0.12), 0 2px 8px rgba(37,55,100,0.08);
+            overflow: hidden; transform-style: preserve-3d; backface-visibility: hidden;
+            will-change: transform, opacity; opacity: 0;
+        }
+        .resume-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        /* ── Privacy Blur ── */
+        .privacy-blur {
+            position: absolute; top: 0; left: 0; right: 0; height: 22%;
+            background: rgba(255,255,255,0.35);
+            backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            pointer-events: none; opacity: 0; transition: opacity 0.3s ease; z-index: 2;
+        }
+
+        /* ── Showcase Card (enhanced 3D + rotating border) ── */
+        .showcase-card {
+            position: absolute; top: 50%; left: 50%;
+            width: 240px; height: 339px; margin-top: -169px; margin-left: -120px;
+            overflow: visible; transform-style: preserve-3d; backface-visibility: hidden;
+            opacity: 0; z-index: 10; will-change: transform, opacity;
+        }
+        .showcase-card img {
+            width: 100%; height: 100%; object-fit: cover; border-radius: 14px; display: block;
+            box-shadow: 0 25px 70px rgba(37,55,100,0.28), 0 8px 25px rgba(37,55,100,0.15),
+                        inset 0 0 0 1px rgba(255,255,255,0.6);
+        }
+        .privacy-blur { border-radius: 14px 14px 0 0; }
+
+        /* Rotating gradient border (mask technique — reliable in all browsers) */
+        .showcase-border {
+            position: absolute;
+            top: -3px; left: -3px; right: -3px; bottom: -3px;
+            border-radius: 17px; padding: 2.5px;
+            background: conic-gradient(from var(--border-angle, 0deg),
+                var(--qr-orange), var(--qr-orange-light),
+                var(--qr-navy), var(--qr-navy-light),
+                var(--qr-orange));
+            -webkit-mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask:
+                linear-gradient(#fff 0 0) content-box,
+                linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            pointer-events: none; z-index: 3;
+        }
+
+        /* ── Showcase Logo Card ── */
+        .showcase-logo-card {
+            position: absolute; top: 50%; left: 50%;
+            width: 180px; height: 180px; margin-top: -90px; margin-left: -90px;
+            opacity: 0; z-index: 10; will-change: transform, opacity;
+        }
+        .showcase-logo-circle {
+            width: 100%; height: 100%; border-radius: 50%; background: white;
+            box-shadow: 0 15px 50px rgba(247,147,30,0.25), 0 5px 20px rgba(37,55,100,0.1);
+            display: flex; align-items: center; justify-content: center;
+            border: 4px solid transparent;
+            background:
+                linear-gradient(#fff, #fff) padding-box,
+                conic-gradient(from 0deg, var(--qr-orange), var(--qr-orange-light), var(--qr-navy), var(--qr-orange)) border-box;
+            overflow: hidden; position: relative; z-index: 5;
+        }
+        .showcase-logo-circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+        /* ── Showcase Text ── */
+        .showcase-text {
+            position: absolute; top: 12%; left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.4rem; font-weight: 700; color: var(--qr-navy);
+            text-align: center; z-index: 15; opacity: 0;
+            max-width: 85%; line-height: 1.35;
+            animation: textGlow 2.5s ease-in-out infinite;
+        }
+        .showcase-text .accent { color: var(--qr-orange); }
+        @keyframes textGlow {
+            0%, 100% { text-shadow: 0 0 0 rgba(247,147,30,0); }
+            50% { text-shadow: 0 0 25px rgba(247,147,30,0.25); }
+        }
+
+        /* ── Center Logo (circle phase) ── */
+        .logo-center { position: absolute; top: 50%; left: 50%; z-index: 5; opacity: 0; }
+        .logo-circle {
+            width: 75px; height: 75px; border-radius: 50%; background: white;
+            box-shadow: 0 10px 40px rgba(247,147,30,0.2);
+            display: flex; align-items: center; justify-content: center;
+            border: 2px solid var(--qr-orange); overflow: hidden; position: relative; z-index: 5;
+        }
+        .logo-circle img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .logo-ring { position: absolute; top: 50%; left: 50%; border-radius: 50%; pointer-events: none; }
+        .logo-ring-1 { width: 95px;  height: 95px;  border: 2px dashed rgba(247,147,30,0.35); }
+        .logo-ring-2 { width: 115px; height: 115px; border: 1px solid rgba(37,55,100,0.12); }
+        .logo-ring-3 { width: 135px; height: 135px; border: 1px dotted rgba(247,147,30,0.2); }
+
+        /* ── Phase Text ── */
+        .phase-text {
+            position: absolute; bottom: 55px; left: 50%;
+            font-size: 0.8rem; font-weight: 500;
+            color: rgba(37,55,100,0.45); letter-spacing: 0.15em; text-transform: uppercase;
+            z-index: 20; opacity: 0; white-space: nowrap;
+        }
+        .progress-container {
+            position: absolute; bottom: 30px; left: 50%;
+            width: 180px; height: 2px; background: rgba(37,55,100,0.08);
+            border-radius: 1px; overflow: hidden; z-index: 20;
+        }
+        .progress-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, var(--qr-orange), var(--qr-navy));
+            border-radius: 1px;
+        }
+
+        /* ── Hero Stage ── */
+        .hero-stage {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 40px 20px;
+            background:
+                radial-gradient(ellipse 50% 40% at 30% 20%, rgba(247,147,30,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 70% 80%, rgba(37,55,100,0.07) 0%, transparent 60%),
+                linear-gradient(180deg, #FFFFFF 0%, #F9F9F9 100%);
+            opacity: 0; pointer-events: none; z-index: 100;
+        }
+        .hero-logo-wrap {
+            position: relative; width: 180px; height: 180px; margin-bottom: 36px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .hero-ring-thick {
+            position: absolute; top: 50%; left: 50%;
+            width: 172px; height: 172px; border-radius: 50%;
+            border: 5px solid transparent;
+            background:
+                linear-gradient(#fff, #fff) padding-box,
+                conic-gradient(from 0deg, var(--qr-orange), var(--qr-orange-light),
+                    var(--qr-navy), var(--qr-navy-light), var(--qr-orange)) border-box;
+            z-index: 1; box-shadow: 0 0 30px rgba(247,147,30,0.15);
+        }
+        .hero-logo {
+            width: 142px; height: 142px; border-radius: 50%; background: white;
+            box-shadow: 0 10px 50px rgba(247,147,30,0.2), 0 5px 20px rgba(37,55,100,0.08);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative; z-index: 5;
+        }
+        .hero-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+        .hero-title {
+            font-size: 3.5rem; font-weight: 800; color: var(--qr-navy);
+            letter-spacing: -0.035em; margin-bottom: 8px; opacity: 0; line-height: 1.1;
+        }
+        .hero-title .accent { color: var(--qr-orange); }
+        .hero-tagline {
+            font-size: 1.15rem; font-weight: 600; color: var(--qr-orange);
+            margin-bottom: 28px; opacity: 0; letter-spacing: 0.01em;
+        }
+        .typing-container {
+            min-height: 56px; display: flex; align-items: flex-start; justify-content: center;
+            padding: 0 24px; max-width: 620px;
+        }
+        .typing-text {
+            font-size: 1.15rem; font-weight: 400; color: rgba(37,55,100,0.7);
+            text-align: center; line-height: 1.6; opacity: 0;
+        }
+        .typing-text.typing::after {
+            content: '|'; color: var(--qr-orange); font-weight: 300;
+            animation: blink 0.7s infinite; margin-left: 1px;
+        }
+        @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+        .hero-badge {
+            margin-top: 28px; padding: 8px 22px;
+            background: rgba(247,147,30,0.08); border: 1px solid rgba(247,147,30,0.2);
+            border-radius: 100px; font-size: 0.8rem; font-weight: 600;
+            color: var(--qr-orange); letter-spacing: 0.08em; opacity: 0; text-transform: uppercase;
+        }
+
+        /* ── 3D Enter Button ── */
+        .enter-btn {
+            margin-top: 44px; padding: 16px 36px;
+            background: linear-gradient(180deg, #FFA940 0%, var(--qr-orange) 100%);
+            color: white; border: none; border-radius: 14px;
+            font-size: 1rem; font-weight: 600; letter-spacing: 0.02em;
+            cursor: pointer; font-family: inherit;
+            display: inline-flex; align-items: center; gap: 12px;
+            box-shadow: 0 6px 0 var(--qr-orange-dark), 0 8px 24px rgba(247,147,30,0.4);
+            opacity: 0; transform: translateY(0);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            position: relative; will-change: transform, opacity;
+            pointer-events: auto;
+        }
+        .enter-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 0 var(--qr-orange-dark), 0 14px 32px rgba(247,147,30,0.5);
+        }
+        .enter-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--qr-orange-dark), 0 3px 10px rgba(247,147,30,0.3);
+        }
+        .enter-btn svg { width: 20px; height: 20px; transition: transform 0.25s ease; }
+        .enter-btn:hover svg { transform: translateX(5px); }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .welcome-title { font-size: 1.75rem; }
+            .welcome-subtitle { font-size: 0.95rem; }
+            .welcome-logo { width: 80px; height: 80px; margin-bottom: 22px; }
+            .welcome-loader { width: 200px; }
+            .skip-btn { top: 16px; right: 16px; padding: 8px 16px; font-size: 0.75rem; }
+            .skip-btn svg { width: 14px; height: 14px; }
+            .resume-card { width: 95px; height: 135px; margin-top: -67px; margin-left: -47px; }
+            .showcase-card { width: 210px; height: 297px; margin-top: -148px; margin-left: -105px; }
+            .showcase-logo-card { width: 150px; height: 150px; margin-top: -75px; margin-left: -75px; }
+            .showcase-text { font-size: 0.92rem; top: 7%; max-width: 88%; }
+            .hero-title { font-size: 2.25rem; }
+            .hero-tagline { font-size: 0.95rem; margin-bottom: 22px; }
+            .typing-text { font-size: 0.95rem; }
+            .hero-badge { font-size: 0.7rem; padding: 7px 16px; }
+            .hero-logo { width: 108px; height: 108px; }
+            .hero-logo-wrap { width: 140px; height: 140px; margin-bottom: 28px; }
+            .hero-ring-thick { width: 136px; height: 136px; border-width: 4px; }
+            .logo-circle { width: 60px; height: 60px; }
+            .logo-ring-1 { width: 78px; height: 78px; }
+            .logo-ring-2 { width: 92px; height: 92px; }
+            .logo-ring-3 { width: 108px; height: 108px; }
+            .progress-container { width: 140px; }
+            .phase-text { font-size: 0.7rem; bottom: 48px; }
+            .enter-btn { font-size: 0.9rem; padding: 14px 28px; margin-top: 36px; }
+            .enter-btn svg { width: 18px; height: 18px; }
+        }
+        @media (max-height: 700px) {
+            .hero-logo-wrap { width: 140px; height: 140px; margin-bottom: 24px; }
+            .hero-logo { width: 112px; height: 112px; }
+            .hero-ring-thick { width: 136px; height: 136px; }
+            .hero-title { font-size: 2.5rem; }
+            .hero-tagline { margin-bottom: 18px; }
+            .enter-btn { margin-top: 28px; }
+            .showcase-text { top: 6%; font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-decoration"></div>
+
+    <!-- ═══ Welcome Screen ═══ -->
+    <div id="welcome-screen" class="welcome-screen">
+        <div class="welcome-content">
+            <div class="welcome-logo">
+                <img src="https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/bbf8e27bb_image.png" alt="Quick Resume">
+            </div>
+            <h1 class="welcome-title">Welcome to <span class="accent">Quick Resume</span></h1>
+            <p class="welcome-subtitle">An ATS Friendly Resume Maker</p>
+            <div class="welcome-loader">
+                <div id="welcome-loader-bar" class="welcome-loader-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Skip Intro Button ═══ -->
+    <button id="skip-btn" class="skip-btn">
+        <span>Skip Intro</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+    </button>
+
+    <!-- ═══ Animation Stage ═══ -->
+    <div id="animation-stage" class="viewport">
+        <div id="gallery"></div>
+
+        <div id="logo-center" class="logo-center">
+            <div class="logo-ring logo-ring-3"></div>
+            <div class="logo-ring logo-ring-2"></div>
+            <div class="logo-ring logo-ring-1"></div>
+            <div class="logo-circle">
+                <img src="https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/bbf8e27bb_image.png" alt="Quick Resume">
+            </div>
+        </div>
+
+        <div id="showcase-container"></div>
+
+        <div id="showcase-text" class="showcase-text">
+            Craft your perfect ATS friendly resumes at <span class="accent">Quick Resume Maker</span>
+        </div>
+
+        <div id="phase-text" class="phase-text">Initializing</div>
+        <div class="progress-container">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Hero Stage ═══ -->
+    <div id="hero-stage" class="hero-stage">
+        <div class="hero-logo-wrap">
+            <div class="hero-ring-thick"></div>
+            <div class="hero-logo">
+                <img src="https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/bbf8e27bb_image.png" alt="Quick Resume Logo">
+            </div>
+        </div>
+        <h1 class="hero-title">Quick <span class="accent">Resume</span></h1>
+        <p class="hero-tagline">The ATS-Friendly Resume Builder</p>
+        <div class="typing-container">
+            <p id="typing-text" class="typing-text"></p>
+        </div>
+        <div class="hero-badge">ATS-Optimized &middot; Professional &middot; Fast</div>
+        <button id="enter-btn" class="enter-btn">
+            <span>Enter Quick Resume</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        gsap.registerPlugin(TextPlugin);
+
+        /* ═══ Configuration ═══ */
+        const LOGO_URL = 'https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/bbf8e27bb_image.png';
+        const RESUME_IMAGES = [
+            'https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/d4bd568ce_image.png',
+            'https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/b29746dca_image.png',
+            'https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/fdf1cba47_image.png',
+            'https://media.base44.com/images/public/user_695a0e94c8d26bdb49242b70/da4fb68f8_image.png',
+            'https://media.base44.com/images/public/6a63ce240e2476b512cf3fac/9fac97fb6_generated_image.png',
+            'https://media.base44.com/images/public/6a63ce240e2476b512cf3fac/38fa8512d_generated_image.png',
+        ];
+        const TOTAL_CIRCLE_CARDS = 12;
+        const SHOWCASE_ITEMS = [
+            { type: 'logo',   src: LOGO_URL },
+            { type: 'resume', src: RESUME_IMAGES[0] },
+            { type: 'resume', src: RESUME_IMAGES[1] },
+            { type: 'resume', src: RESUME_IMAGES[2] },
+            { type: 'resume', src: RESUME_IMAGES[3] },
+            { type: 'resume', src: RESUME_IMAGES[4] },
+            { type: 'resume', src: RESUME_IMAGES[5] },
+        ];
+        const SHOWCASE_LABELS = ['Quick Resume','Template 01','Template 02','Template 03','Template 04','Template 05','Template 06'];
+
+        /* ═══ DOM ═══ */
+        const gallery           = document.getElementById('gallery');
+        const showcaseContainer = document.getElementById('showcase-container');
+        const logoCenter        = document.getElementById('logo-center');
+        const phaseText         = document.getElementById('phase-text');
+        const progressFill      = document.getElementById('progress-fill');
+        const animationStage    = document.getElementById('animation-stage');
+        const heroStage         = document.getElementById('hero-stage');
+        const typingText        = document.getElementById('typing-text');
+        const enterBtn          = document.getElementById('enter-btn');
+        const skipBtn           = document.getElementById('skip-btn');
+        const welcomeScreen     = document.getElementById('welcome-screen');
+        const showcaseText      = document.getElementById('showcase-text');
+
+        const isMobile = () => window.innerWidth < 768;
+        const T = 3.5; // Main animation starts after welcome screen
+
+        /* ═══ Create Circle Cards ═══ */
+        const circleCards = [];
+        for (let i = 0; i < TOTAL_CIRCLE_CARDS; i++) {
+            const idx = i % RESUME_IMAGES.length;
+            const card = document.createElement('div');
+            card.className = 'resume-card';
+            const img = document.createElement('img');
+            img.src = RESUME_IMAGES[idx];
+            img.alt = 'Resume Template';
+            card.appendChild(img);
+            gallery.appendChild(card);
+            circleCards.push(card);
+        }
+
+        /* ═══ Create Showcase Cards ═══ */
+        const showcaseCards = [];
+        SHOWCASE_ITEMS.forEach((item) => {
+            if (item.type === 'logo') {
+                const card = document.createElement('div');
+                card.className = 'showcase-logo-card';
+                const circle = document.createElement('div');
+                circle.className = 'showcase-logo-circle';
+                const img = document.createElement('img');
+                img.src = item.src; img.alt = 'Quick Resume Logo';
+                circle.appendChild(img); card.appendChild(circle);
+                showcaseContainer.appendChild(card);
+                showcaseCards.push(card);
+            } else {
+                const card = document.createElement('div');
+                card.className = 'showcase-card';
+                const border = document.createElement('div');
+                border.className = 'showcase-border';
+                card.appendChild(border);
+                const img = document.createElement('img');
+                img.src = item.src; img.alt = 'ATS Resume Template';
+                card.appendChild(img);
+                const blur = document.createElement('div');
+                blur.className = 'privacy-blur';
+                card.appendChild(blur);
+                showcaseContainer.appendChild(card);
+                showcaseCards.push(card);
+            }
+        });
+
+        /* ═══ Set ring centering ═══ */
+        gsap.set('.logo-ring',       { xPercent: -50, yPercent: -50 });
+        gsap.set('.hero-ring-thick',  { xPercent: -50, yPercent: -50 });
+        gsap.set(logoCenter,         { xPercent: -50, yPercent: -50, scale: 0, opacity: 0 });
+
+        /* ═══ Main Timeline ═══ */
+        const tl = gsap.timeline();
+
+        /* ── Welcome Screen (0 → 3.5 s) ── */
+        tl.from('.welcome-content', { opacity: 0, y: 30, duration: 0.6, ease: 'power2.out' }, 0);
+        tl.to('#welcome-loader-bar', { width: '100%', duration: 3, ease: 'power1.inOut' }, 0.2);
+        tl.to('#welcome-screen', {
+            opacity: 0, duration: 0.5, ease: 'power2.inOut',
+            onComplete: () => { welcomeScreen.style.display = 'none'; }
+        }, 3);
+
+        /* ── Skip Button (visible from start until hero) ── */
+        tl.to('#skip-btn', { opacity: 1, duration: 0.3 }, 0.3);
+
+        /* ── Phase 1: Scatter (T → T+3.5) — SLOW ── */
+        tl.to(phaseText, { opacity: 1, duration: 0.3 }, T + 0.3);
+        tl.to(phaseText, { text: 'Initializing', duration: 0.4 }, T + 0.3);
+        tl.set(circleCards, {
+            x:         () => (Math.random() - 0.5) * window.innerWidth  * 1.8,
+            y:         () => (Math.random() - 0.5) * window.innerHeight * 1.8,
+            z:         () => (Math.random() - 0.5) * 1000,
+            rotationX: () => Math.random() * 360,
+            rotationY: () => Math.random() * 360,
+            rotationZ: () => Math.random() * 180,
+            opacity: 0, scale: 0.4,
+        });
+        tl.to(circleCards, {
+            opacity: 1, scale: 1, duration: 2.5,
+            stagger: { each: 0.06, from: 'random' }, ease: 'power2.out',
+        }, T + 0.5);
+        tl.to(progressFill, { width: '15%', duration: 3.5, ease: 'power1.inOut' }, T);
+
+        /* ── Phase 2: Line (T+3.5 → T+6) — SLOW ── */
+        tl.to(phaseText, { text: 'Organizing Templates', duration: 0.4 }, T + 3.5);
+        const lineSpacing = isMobile() ? 50 : 78;
+        tl.to(circleCards, {
+            x: (i) => (i - (TOTAL_CIRCLE_CARDS - 1) / 2) * lineSpacing,
+            y: 0, z: 0, rotationX: 0, rotationY: 0, rotationZ: 0,
+            duration: 2.5, stagger: { each: 0.04, from: 'center' }, ease: 'power3.inOut',
+        }, T + 3.5);
+        tl.to(progressFill, { width: '30%', duration: 2.5, ease: 'power1.inOut' }, T + 3.5);
+
+        /* ── Phase 3: Circle (T+6 → T+9) — SLOW ── */
+        tl.to(phaseText, { text: 'Scanning ATS Compatibility', duration: 0.4 }, T + 6);
+        const cR = isMobile() ? 140 : 270;
+        tl.to(circleCards, {
+            x: (i) => { const a = (i / TOTAL_CIRCLE_CARDS) * Math.PI * 2 - Math.PI / 2; return Math.cos(a) * cR; },
+            y: (i) => { const a = (i / TOTAL_CIRCLE_CARDS) * Math.PI * 2 - Math.PI / 2; return Math.sin(a) * cR * 0.4; },
+            z: (i) => { const a = (i / TOTAL_CIRCLE_CARDS) * Math.PI * 2 - Math.PI / 2; return Math.sin(a) * cR * 0.5; },
+            rotationY: (i) => -(i / TOTAL_CIRCLE_CARDS) * 360,
+            rotationX: -8, duration: 3, ease: 'expo.inOut',
+        }, T + 6);
+        tl.to(logoCenter, { opacity: 1, scale: 1, duration: 1.2, ease: 'back.out(1.7)' }, T + 7.5);
+        tl.to(progressFill, { width: '50%', duration: 3, ease: 'power1.inOut' }, T + 6);
+
+        /* ── Phase 4: Rotate + Fade (T+9 → T+10.5) ── */
+        tl.to(circleCards, {
+            rotationY: (i) => -(i / TOTAL_CIRCLE_CARDS) * 360 - 180,
+            duration: 1.2, ease: 'power2.inOut',
+        }, T + 9);
+        tl.to(phaseText, { text: 'Preparing Showcase', duration: 0.4 }, T + 9);
+        tl.to(circleCards, {
+            opacity: 0, scale: 0.3, duration: 0.6, ease: 'power2.in',
+            stagger: { each: 0.02, from: 'edges' },
+        }, T + 10);
+        tl.to(logoCenter, { opacity: 0, scale: 0.3, duration: 0.5, ease: 'power2.in' }, T + 10.1);
+        tl.to(phaseText, { opacity: 0, duration: 0.3 }, T + 10.3);
+        tl.to(progressFill, { width: '60%', duration: 1.5, ease: 'power1.inOut' }, T + 9);
+
+        /* ── Showcase Text (visible during showcase) ── */
+        tl.to('#showcase-text', { opacity: 1, duration: 0.5, ease: 'power2.out' }, T + 10.5);
+        tl.to('#showcase-text', { opacity: 0, duration: 0.4, ease: 'power2.in' }, T + 17.3);
+
+        /* ── Phase 5: Individual Showcase (T+10.5 → T+17.5) — enhanced 3D ── */
+        SHOWCASE_ITEMS.forEach((item, index) => {
+            const card      = showcaseCards[index];
+            const start     = T + 10.5 + index * 1;
+            const isLogo    = item.type === 'logo';
+            const flyOutDir = index % 2 === 0 ? -1 : 1;
+
+            tl.to(phaseText, { opacity: 1, duration: 0.2 }, start);
+            tl.to(phaseText, { text: SHOWCASE_LABELS[index], duration: 0.3 }, start);
+
+            // Fly in — more 3D (deeper z, more rotation)
+            tl.fromTo(card,
+                { x: 0, y: 0, z: -1200, rotationY: 200, rotationX: 15, opacity: 0, scale: 0.3 },
+                { x: 0, y: 0, z: 0, rotationY: 0, rotationX: 0, opacity: 1, scale: 1,
+                  duration: 0.5, ease: 'back.out(1.4)' },
+                start
+            );
+
+            if (!isLogo) {
+                const blur = card.querySelector('.privacy-blur');
+                if (blur) tl.to(blur, { opacity: 1, duration: 0.3 }, start + 0.15);
+            }
+
+            // Subtle 3D float
+            tl.to(card, { y: -8, rotationX: 3, duration: 0.3, ease: 'sine.inOut' }, start + 0.55);
+
+            // Fly out — more dramatic 3D
+            tl.to(card, {
+                x: flyOutDir * window.innerWidth * 0.7,
+                z: -800, rotationY: flyOutDir * -90, rotationX: flyOutDir * 10, rotationZ: flyOutDir * 20,
+                opacity: 0, scale: 0.5, duration: 0.4, ease: 'power3.in',
+            }, start + 0.65);
+
+            if (!isLogo) {
+                const blur = card.querySelector('.privacy-blur');
+                if (blur) tl.to(blur, { opacity: 0, duration: 0.2 }, start + 0.65);
+            }
+
+            tl.to(phaseText, { opacity: 0, duration: 0.2 }, start + 0.8);
+            tl.to(progressFill, { width: `${60 + (index + 1) * 5.7}%`, duration: 1, ease: 'power1.inOut' }, start);
+        });
+
+        /* ── Skip button fades out when hero starts ── */
+        tl.to('#skip-btn', { opacity: 0, duration: 0.3 }, T + 17.5);
+
+        /* ── Phase 6: Transition to Hero (T+17.5 → T+18) ── */
+        tl.to(progressFill, { width: '100%', duration: 0.4, ease: 'power2.inOut' }, T + 17.5);
+        tl.to(animationStage, { opacity: 0, duration: 0.5, ease: 'power2.inOut' }, T + 17.5);
+        tl.set(animationStage, { display: 'none' }, T + 18);
+        tl.to(heroStage, { opacity: 1, duration: 0.5, ease: 'power2.out' }, T + 17.5);
+        tl.set(heroStage, { pointerEvents: 'auto' }, T + 18);
+
+        /* ── Phase 7: Hero Content (T+18 → T+22) ── */
+        tl.to('.hero-title',   { opacity: 1, duration: 0.6, ease: 'power2.out' }, T + 18.2);
+        tl.to('.hero-tagline', { opacity: 1, duration: 0.5, ease: 'power2.out' }, T + 18.6);
+        tl.to(typingText, { opacity: 1, duration: 0.3 }, T + 19);
+        tl.call(() => typingText.classList.add('typing'), null, T + 19);
+        tl.to(typingText, {
+            text: 'Build ATS-friendly resumes that get you hired. Fast, professional, and optimized for every application.',
+            duration: 2.5, ease: 'none',
+        }, T + 19.2);
+        tl.to('.hero-badge', { opacity: 1, duration: 0.5, ease: 'power2.out' }, T + 21.5);
+        tl.to('#enter-btn', { opacity: 1, duration: 0.5, ease: 'back.out(1.4)' }, T + 22);
+
+        /* ═══ Continuous Animations ═══ */
+        gsap.to('.hero-logo', { y: -12, duration: 2, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: T + 18 });
+        gsap.to('.hero-ring-thick', { rotation: 360, duration: 6, repeat: -1, ease: 'none', delay: T + 18 });
+        gsap.to('#enter-btn', { y: -6, duration: 1.5, repeat: -1, yoyo: true, ease: 'sine.inOut', delay: T + 22.5 });
+
+        /* ═══ Rotating border on showcase cards ═══ */
+        const borderAngle = { val: 0 };
+        gsap.to(borderAngle, {
+            val: 360, duration: 3, repeat: -1, ease: 'none',
+            onUpdate: () => {
+                const angle = borderAngle.val + 'deg';
+                document.querySelectorAll('.showcase-card').forEach(card => {
+                    card.style.setProperty('--border-angle', angle);
+                });
+            }
+        });
+
+        /* ═══ Button Clicks → landingqr.html ═══ */
+        enterBtn.addEventListener('click', () => {
+            heroStage.style.transition = 'opacity 0.3s ease';
+            heroStage.style.opacity = '0';
+            setTimeout(() => { window.location.href = 'landingqr.html'; }, 300);
+        });
+        skipBtn.addEventListener('click', () => { window.location.href = 'landingqr.html'; });
+
+        /* ═══ Safety fallback ═══ */
+        setTimeout(() => {
+            if (getComputedStyle(enterBtn).opacity === '0' && getComputedStyle(skipBtn).opacity === '0') {
+                welcomeScreen.style.display = 'none';
+                animationStage.style.display = 'none';
+                heroStage.style.opacity = '1';
+                enterBtn.style.opacity = '1';
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
